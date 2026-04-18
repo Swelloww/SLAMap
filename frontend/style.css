@@ -1,0 +1,134 @@
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { height: 100%; }
+
+#map { width: 100%; height: 100vh; }
+
+/* 上传按钮 */
+#upload-toggle {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 1000;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: none;
+  background: #1a73e8;
+  color: #fff;
+  font-size: 24px;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+}
+#upload-toggle:hover { background: #1558b0; }
+
+/* 上传面板 */
+#upload-panel {
+  position: fixed;
+  top: 0; right: 0;
+  width: 300px;
+  height: 100vh;
+  background: #fff;
+  z-index: 1001;
+  box-shadow: -2px 0 12px rgba(0,0,0,0.15);
+  transform: translateX(100%);
+  transition: transform 0.25s ease;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+#upload-panel.open { transform: translateX(0); }
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px;
+  border-bottom: 1px solid #eee;
+  font-size: 16px;
+  font-weight: 600;
+  font-family: sans-serif;
+}
+#panel-close {
+  background: none;
+  border: none;
+  font-size: 18px;
+  cursor: pointer;
+  color: #666;
+}
+#panel-close:hover { color: #000; }
+
+#upload-form {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-family: sans-serif;
+}
+
+#upload-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: #444;
+}
+
+#upload-form input[type="file"],
+#upload-form input[type="text"],
+#upload-form input[type="number"] {
+  padding: 8px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  font-size: 14px;
+}
+
+#preview-wrap { text-align: center; }
+#preview-img {
+  max-width: 100%;
+  max-height: 160px;
+  object-fit: cover;
+  border-radius: 4px;
+}
+
+details { font-size: 13px; color: #555; }
+details summary { cursor: pointer; padding: 4px 0; }
+details > label { margin-top: 8px; }
+
+#submit-btn {
+  padding: 10px;
+  background: #1a73e8;
+  color: #fff;
+  border: none;
+  border-radius: 4px;
+  font-size: 14px;
+  cursor: pointer;
+}
+#submit-btn:disabled { background: #aaa; cursor: not-allowed; }
+#submit-btn:hover:not(:disabled) { background: #1558b0; }
+
+#upload-msg { font-size: 13px; min-height: 18px; }
+#upload-msg.success { color: #1e8e3e; }
+#upload-msg.error   { color: #c00; }
+
+#gps-status { font-size: 12px; min-height: 16px; }
+#gps-status.success { color: #1e8e3e; }
+#gps-status.warn    { color: #e65c00; }
+
+/* 地图 popup */
+.photo-popup { font-family: sans-serif; max-width: 220px; }
+.photo-popup img {
+  display: block; width: 100%; max-height: 180px;
+  object-fit: cover; border-radius: 4px; margin-bottom: 8px;
+}
+.photo-popup .popup-title  { font-size: 14px; font-weight: 600; margin-bottom: 4px; word-break: break-all; }
+.photo-popup .popup-date   { font-size: 12px; color: #888; margin-bottom: 6px; }
+.photo-popup .popup-link   { font-size: 12px; color: #1a73e8; text-decoration: none; }
+.photo-popup .popup-link:hover { text-decoration: underline; }
+.photo-popup .popup-coords { font-size: 11px; color: #aaa; margin-top: 4px; }
+.photo-popup .popup-delete {
+  display: block; width: 100%; margin-top: 8px;
+  padding: 6px; background: #fce8e6; color: #c5221f;
+  border: 1px solid #f5c6c5; border-radius: 4px;
+  font-size: 12px; cursor: pointer;
+}
+.photo-popup .popup-delete:hover { background: #f5c6c5; }

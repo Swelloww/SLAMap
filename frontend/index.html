@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>照片地图</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="map"></div>
+
+  <button id="upload-toggle" title="上传照片">＋</button>
+
+  <div id="upload-panel">
+    <div class="panel-header">
+      <span>上传照片</span>
+      <button id="panel-close">✕</button>
+    </div>
+    <form id="upload-form">
+      <label>
+        选择图片
+        <input type="file" id="file-input" accept="image/jpeg,image/png,image/tiff" required>
+      </label>
+      <div id="gps-status"></div>
+      <div id="preview-wrap" hidden>
+        <img id="preview-img" alt="预览">
+      </div>
+      <label>
+        标题（可选）
+        <input type="text" id="title-input" placeholder="留空则使用文件名">
+      </label>
+      <details>
+        <summary>手动坐标（照片无GPS时填写）</summary>
+        <label>
+          纬度
+          <input type="number" id="lat-input" step="any" placeholder="如 39.9042">
+        </label>
+        <label>
+          经度
+          <input type="number" id="lng-input" step="any" placeholder="如 116.4074">
+        </label>
+      </details>
+      <button type="submit" id="submit-btn">上传</button>
+      <div id="upload-msg"></div>
+    </form>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+  <script src="map.js"></script>
+  <script type="module" src="upload.js"></script>
+</body>
+</html>

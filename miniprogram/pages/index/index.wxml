@@ -1,0 +1,70 @@
+<view class="container">
+  <map
+    id="map"
+    latitude="{{center.lat}}"
+    longitude="{{center.lng}}"
+    scale="{{scale}}"
+    markers="{{markers}}"
+    bindmarkertap="onMarkerTap"
+    bindregionchange="onRegionChange"
+    show-location
+    style="width:100%;height:100vh;"
+  />
+
+  <!-- 上传按钮（cover-view 悬浮在地图上） -->
+  <cover-view class="fab" bindtap="openPanel">＋</cover-view>
+
+  <!-- 上传面板遮罩 -->
+  <view class="mask {{showPanel ? 'mask-show' : ''}}" bindtap="closePanel" />
+
+  <!-- 上传面板 -->
+  <view class="panel {{showPanel ? 'panel-show' : ''}}">
+    <view class="panel-bar" />
+    <view class="panel-title">上传照片</view>
+
+    <!-- 图片选择 / 预览 -->
+    <view class="photo-box" bindtap="choosePhoto">
+      <image wx:if="{{pendingFilePath}}" src="{{pendingFilePath}}" class="preview-img" mode="aspectFill" />
+      <view wx:else class="photo-placeholder">
+        <text class="icon">📷</text>
+        <text class="hint">点击选择照片或拍照</text>
+      </view>
+    </view>
+
+    <!-- GPS 状态 -->
+    <view class="gps-row">
+      <text wx:if="{{gpsStatus === 'reading'}}" class="gps-text">正在读取 GPS…</text>
+      <text wx:elif="{{gpsStatus === 'found'}}" class="gps-text gps-ok">✓ GPS 已读取</text>
+      <text wx:elif="{{gpsStatus === 'not_found'}}" class="gps-text gps-warn">未找到 GPS</text>
+    </view>
+
+    <!-- 坐标输入（无 GPS 时展示） -->
+    <view wx:if="{{gpsStatus === 'not_found' || (pendingLat && pendingLng)}}" class="coord-section">
+      <button class="btn-location" bindtap="useCurrentLocation" size="mini">📍 使用当前位置</button>
+      <view class="coord-row">
+        <input class="coord-input" placeholder="纬度" value="{{pendingLat}}" bindinput="onLatInput" type="digit" />
+        <input class="coord-input" placeholder="经度" value="{{pendingLng}}" bindinput="onLngInput" type="digit" />
+      </view>
+    </view>
+
+    <!-- 标题 -->
+    <input class="title-input" placeholder="标题（可选，留空用文件名）" value="{{title}}" bindinput="onTitleInput" />
+
+    <button class="btn-upload" bindtap="uploadPhoto" disabled="{{uploading}}">
+      {{uploading ? '上传中…' : '上传'}}
+    </button>
+  </view>
+
+  <!-- 照片弹窗 -->
+  <view wx:if="{{selectedPhoto}}" class="popup-mask" bindtap="closePopup">
+    <view class="popup" catchtap="">
+      <image src="{{selectedPhoto.localUrl}}" mode="aspectFit" class="popup-img" />
+      <view class="popup-title">{{selectedPhoto.title}}</view>
+      <view class="popup-coords">{{selectedPhoto.lat}}, {{selectedPhoto.lng}}</view>
+      <view class="popup-actions">
+        <button class="popup-close" bindtap="closePopup">关闭</button>
+        <button class="popup-delete" bindtap="deletePhoto">删除</button>
+      </view>
+    </view>
+  </view>
+</view>

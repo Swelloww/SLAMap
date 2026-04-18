@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.env
+
+# 上传的照片（不入库）
+backend/uploads/
+
+# 数据库
+*.db
+*.sqlite3
+
+# 依赖
+node_modules/
+
+# 微信开发者工具
+miniprogram/.idea/
+miniprogram/node_modules/
+miniprogram/miniprogram_npm/
+
+# 系统
+.DS_Store
+Thumbs.db
