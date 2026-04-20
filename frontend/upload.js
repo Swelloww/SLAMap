@@ -24,11 +24,11 @@ document.getElementById('file-input').addEventListener('change', async function 
   gpsMsg.className = '';
 
   try {
-    const gps = await exifr.gps(file);
-    if (gps && gps.latitude != null && gps.longitude != null) {
-      document.getElementById('lat-input').value = gps.latitude.toFixed(7);
-      document.getElementById('lng-input').value = gps.longitude.toFixed(7);
-      gpsMsg.textContent = `✓ GPS 已读取：${gps.latitude.toFixed(5)}, ${gps.longitude.toFixed(5)}`;
+    const exif = await exifr.parse(file, ['DateTimeOriginal', 'GPSLatitude', 'GPSLongitude']);
+    if (exif?.GPSLatitude != null && exif?.GPSLongitude != null) {
+      document.getElementById('lat-input').value = exif.GPSLatitude.toFixed(7);
+      document.getElementById('lng-input').value = exif.GPSLongitude.toFixed(7);
+      gpsMsg.textContent = `✓ GPS 已读取：${exif.GPSLatitude.toFixed(5)}, ${exif.GPSLongitude.toFixed(5)}`;
       gpsMsg.className = 'success';
     } else {
       document.getElementById('lat-input').value = '';
@@ -36,6 +36,11 @@ document.getElementById('file-input').addEventListener('change', async function 
       gpsMsg.textContent = '未找到 GPS 信息，请手动填写坐标';
       gpsMsg.className = 'warn';
       document.querySelector('details').open = true;
+    }
+    if (exif?.DateTimeOriginal instanceof Date) {
+      document.getElementById('file-input')._takenTime = exif.DateTimeOriginal.toISOString();
+    } else {
+      document.getElementById('file-input')._takenTime = null;
     }
   } catch {
     gpsMsg.textContent = '读取 EXIF 失败，请手动填写坐标';
@@ -59,8 +64,11 @@ document.getElementById('upload-form').addEventListener('submit', async function
   const formData = new FormData();
   formData.append('file', fileInput.files[0]);
   if (titleInput.value.trim()) formData.append('title', titleInput.value.trim());
+  formData.append('tag', document.getElementById('tag-input').value);
   if (latInput.value) formData.append('lat', latInput.value);
   if (lngInput.value) formData.append('lng', lngInput.value);
+  const takenTime = document.getElementById('file-input')._takenTime;
+  if (takenTime) formData.append('taken_time', takenTime);
 
   btn.disabled = true;
   btn.textContent = '上传中…';

@@ -8,7 +8,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.responses import JSONResponse, Response
 
 from backend import config, database
-from backend.exif_utils import extract_gps
+from backend.exif_utils import extract_gps, extract_datetime
 
 app = FastAPI()
 
@@ -48,6 +48,8 @@ async def upload_photo(
     title: str = Form(default=""),
     lat: float | None = Form(default=None),
     lng: float | None = Form(default=None),
+    taken_time: str | None = Form(default=None),
+    tag: str = Form(default='风景'),
 ):
     ext = Path(file.filename).suffix.lower()
     if ext not in config.ALLOWED_EXTENSIONS:
@@ -76,11 +78,34 @@ async def upload_photo(
         )
 
     final_title = title.strip() or file.filename
-    photo_id = database.insert_photo(stored_filename, file.filename, lat, lng, final_title)
+    if not taken_time:
+        taken_time = extract_datetime(file_path)
+    photo_id = database.insert_photo(stored_filename, file.filename, lat, lng, final_title, taken_time, tag)
     photo = database.get_photo_by_id(photo_id)
     photo["url"] = f"/uploads/{photo['filename']}"
     photo["gps_source"] = gps_source
     return JSONResponse(status_code=201, content=photo)
+
+
+@app.patch("/api/photos/{photo_id}")
+async def update_photo(
+    photo_id: int,
+    title: str | None = Form(default=None),
+    notes: str | None = Form(default=None),
+    tag: str | None = Form(default=None),
+):
+    photo = database.get_photo_by_id(photo_id)
+    if not photo:
+        raise HTTPException(status_code=404, detail="Photo not found")
+    if title is not None:
+        database.update_photo_title(photo_id, title.strip() or photo["original_name"])
+    if notes is not None:
+        database.update_photo_notes(photo_id, notes)
+    if tag is not None:
+        database.update_photo_tag(photo_id, tag)
+    photo = database.get_photo_by_id(photo_id)
+    photo["url"] = f"/uploads/{photo['filename']}"
+    return photo
 
 
 @app.delete("/api/photos/{photo_id}")

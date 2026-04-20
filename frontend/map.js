@@ -51,34 +51,225 @@
     maxZoom: 18,
   }).addTo(map);
 
-  const clusterGroup = L.markerClusterGroup({ maxClusterRadius: 60 });
+  function buildClusterIcon(cluster) {
+    const counts = {};
+    cluster.getAllChildMarkers().forEach(m => {
+      const tag = (m._photoData && m._photoData.tag) || '风景';
+      counts[tag] = (counts[tag] || 0) + 1;
+    });
+    const total = Object.values(counts).reduce((a, b) => a + b, 0);
+    const tags = Object.keys(counts);
+    const r = 20, cx = 24, cy = 24, size = 48;
+
+    let svgParts = '';
+    if (tags.length === 1) {
+      svgParts = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${TAG_COLORS[tags[0]] || '#888'}"/>`;
+    } else {
+      let startAngle = -Math.PI / 2;
+      tags.forEach(tag => {
+        const slice = (counts[tag] / total) * 2 * Math.PI;
+        const endAngle = startAngle + slice;
+        const x1 = cx + r * Math.cos(startAngle);
+        const y1 = cy + r * Math.sin(startAngle);
+        const x2 = cx + r * Math.cos(endAngle);
+        const y2 = cy + r * Math.sin(endAngle);
+        const large = slice > Math.PI ? 1 : 0;
+        svgParts += `<path d="M${cx},${cy} L${x1},${y1} A${r},${r} 0 ${large},1 ${x2},${y2} Z" fill="${TAG_COLORS[tag] || '#888'}"/>`;
+        startAngle = endAngle;
+      });
+    }
+
+    const html = `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" xmlns="http://www.w3.org/2000/svg" style="filter:drop-shadow(0 2px 4px rgba(0,0,0,.35))">
+      ${svgParts}
+      <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="white" stroke-width="2"/>
+      <circle cx="${cx}" cy="${cy}" r="11" fill="white"/>
+      <text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="central" font-size="10" font-weight="600" fill="#333" font-family="sans-serif">${total}</text>
+    </svg>`;
+
+    return L.divIcon({ className: '', html, iconSize: [size, size], iconAnchor: [cx, cy] });
+  }
+
+  const clusterGroup = L.markerClusterGroup({ maxClusterRadius: 60, iconCreateFunction: buildClusterIcon });
   map.addLayer(clusterGroup);
   window.clusterGroup = clusterGroup;
 
   const markerMap = {};
   window.markerMap = markerMap;
 
+  const TAG_COLORS = { '风景': '#4caf50', '人物': '#1a73e8', '街拍': '#ff9800' };
+  function createTagIcon(tag) {
+    const color = TAG_COLORS[tag] || '#888';
+    return L.divIcon({
+      className: '',
+      html: `<div style="width:22px;height:28px;position:relative">
+        <svg viewBox="0 0 22 28" xmlns="http://www.w3.org/2000/svg" style="width:22px;height:28px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.4))">
+          <path d="M11 0C4.9 0 0 4.9 0 11c0 7.7 11 17 11 17s11-9.3 11-17c0-6.1-4.9-11-11-11z" fill="${color}"/>
+          <circle cx="11" cy="11" r="4.5" fill="white" opacity="0.9"/>
+        </svg>
+      </div>`,
+      iconSize: [22, 28],
+      iconAnchor: [11, 28],
+      popupAnchor: [0, -28],
+    });
+  }
+
+  const activeFilters = new Set(['风景', '人物', '街拍']);
+  document.querySelectorAll('.tag-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const tag = btn.dataset.tag;
+      if (activeFilters.has(tag)) {
+        activeFilters.delete(tag);
+        btn.classList.remove('active');
+      } else {
+        activeFilters.add(tag);
+        btn.classList.add('active');
+      }
+      Object.values(markerMap).forEach(m => {
+        const t = m._photoData.tag || '风景';
+        if (activeFilters.has(t)) clusterGroup.addLayer(m);
+        else clusterGroup.removeLayer(m);
+      });
+    });
+  });
+
   const photos = await fetch('/api/photos').then(r => r.json());
   photos.forEach(addPhotoMarker);
   window.addPhotoMarker = addPhotoMarker;
 
+  function buildPopupContent(photo) {
+    const t = photo.taken_time
+      ? '拍摄于 ' + photo.taken_time.slice(0, 16).replace('T', ' ')
+      : (photo.upload_time ? '上传于 ' + photo.upload_time.slice(0, 10) : '');
+    const notes = photo.notes || '';
+    const tag = photo.tag || '风景';
+    const tagColor = TAG_COLORS[tag] || '#888';
+    const tagOptions = ['风景', '人物', '街拍'].map(v =>
+      `<option value="${v}"${v === tag ? ' selected' : ''}>${v}</option>`
+    ).join('');
+    return `
+      <div class="photo-popup">
+        <img src="${photo.url}" class="popup-img" alt="${escapeHtml(photo.title)}" loading="lazy">
+        <div class="popup-body">
+          <div class="popup-title-row">
+            <div class="popup-title" id="pt-${photo.id}">${escapeHtml(photo.title)}</div>
+            <span class="popup-tag-badge" id="ptb-${photo.id}" style="background:${tagColor}" onclick="startEditTag(${photo.id})">${tag}</span>
+          </div>
+          <div class="popup-edit-row" id="pe-${photo.id}">
+            <input class="popup-edit-input" id="pi-${photo.id}" value="${escapeHtml(photo.title)}"
+              onkeydown="if(event.key==='Enter')saveTitle(${photo.id});if(event.key==='Escape')cancelEditTitle(${photo.id})">
+            <div class="popup-edit-actions">
+              <button class="popup-edit-save" onclick="saveTitle(${photo.id})">保存</button>
+              <button class="popup-edit-cancel" onclick="cancelEditTitle(${photo.id})">取消</button>
+            </div>
+          </div>
+          <div class="popup-tag-edit" id="pte-${photo.id}">
+            <select class="popup-tag-select" id="pts-${photo.id}">${tagOptions}</select>
+            <div class="popup-edit-actions">
+              <button class="popup-edit-save" onclick="saveTag(${photo.id})">保存</button>
+              <button class="popup-edit-cancel" onclick="cancelEditTag(${photo.id})">取消</button>
+            </div>
+          </div>
+          <div class="popup-notes-view" id="pnv-${photo.id}" onclick="startEditNotes(${photo.id})">
+            ${notes ? escapeHtml(notes) : '<span class="popup-notes-placeholder">点击添加注释…</span>'}
+          </div>
+          <div class="popup-notes-edit" id="pne-${photo.id}">
+            <textarea class="popup-notes-input" id="pni-${photo.id}">${escapeHtml(notes)}</textarea>
+            <div class="popup-edit-actions">
+              <button class="popup-edit-save" onclick="saveNotes(${photo.id})">保存</button>
+              <button class="popup-edit-cancel" onclick="cancelEditNotes(${photo.id})">取消</button>
+            </div>
+          </div>
+          <div class="popup-meta">
+            <span class="popup-date">${t}</span>
+            <a class="popup-link" href="${photo.url}" target="_blank">查看原图 →</a>
+          </div>
+          <div class="popup-coords">${photo.lat.toFixed(5)}, ${photo.lng.toFixed(5)}</div>
+        </div>
+        <div class="popup-divider"></div>
+        <div class="popup-actions">
+          <button class="popup-edit-btn" onclick="startEditTitle(${photo.id})">编辑名称</button>
+          <button class="popup-delete" onclick="deletePhoto(${photo.id})">删除</button>
+        </div>
+      </div>
+    `;
+  }
+
   function addPhotoMarker(photo) {
     const [lat, lng] = wgs84ToGcj02(photo.lat, photo.lng);
-    const date = photo.upload_time ? photo.upload_time.slice(0, 10) : '';
-    const popup = L.popup({ maxWidth: 240 }).setContent(`
-      <div class="photo-popup">
-        <img src="${photo.url}" alt="${escapeHtml(photo.title)}" loading="lazy">
-        <div class="popup-title">${escapeHtml(photo.title)}</div>
-        <div class="popup-date">${date}</div>
-        <a class="popup-link" href="${photo.url}" target="_blank">查看原图</a>
-        <div class="popup-coords">${photo.lat.toFixed(5)}, ${photo.lng.toFixed(5)}</div>
-        <button class="popup-delete" onclick="deletePhoto(${photo.id})">删除</button>
-      </div>
-    `);
-    const marker = L.marker([lat, lng]).bindPopup(popup);
-    clusterGroup.addLayer(marker);
+    const marker = L.marker([lat, lng], { icon: createTagIcon(photo.tag || '风景') });
+    marker._photoData = { ...photo };
     markerMap[photo.id] = marker;
+    const popup = L.popup({ maxWidth: 280, className: 'photo-popup-wrap' })
+      .setContent(buildPopupContent(photo));
+    clusterGroup.addLayer(marker.bindPopup(popup));
   }
+
+  window.startEditTitle = function(id) {
+    document.getElementById(`pt-${id}`).style.display = 'none';
+    const row = document.getElementById(`pe-${id}`);
+    row.style.display = 'flex';
+    document.getElementById(`pi-${id}`).focus();
+  };
+  window.cancelEditTitle = function(id) {
+    document.getElementById(`pt-${id}`).style.display = '';
+    document.getElementById(`pe-${id}`).style.display = 'none';
+  };
+  window.saveTitle = async function(id) {
+    const newTitle = document.getElementById(`pi-${id}`).value.trim();
+    if (!newTitle) return;
+    const form = new FormData();
+    form.append('title', newTitle);
+    const res = await fetch(`/api/photos/${id}`, { method: 'PATCH', body: form });
+    if (!res.ok) { alert('保存失败'); return; }
+    const data = await res.json();
+    const marker = markerMap[id];
+    marker._photoData.title = data.title;
+    marker.getPopup().setContent(buildPopupContent(marker._photoData));
+    cancelEditTitle(id);
+  };
+
+  window.startEditNotes = function(id) {
+    document.getElementById(`pnv-${id}`).style.display = 'none';
+    document.getElementById(`pne-${id}`).style.display = 'block';
+    document.getElementById(`pni-${id}`).focus();
+  };
+  window.cancelEditNotes = function(id) {
+    document.getElementById(`pnv-${id}`).style.display = '';
+    document.getElementById(`pne-${id}`).style.display = 'none';
+  };
+  window.saveNotes = async function(id) {
+    const notes = document.getElementById(`pni-${id}`).value;
+    const form = new FormData();
+    form.append('notes', notes);
+    const res = await fetch(`/api/photos/${id}`, { method: 'PATCH', body: form });
+    if (!res.ok) { alert('保存失败'); return; }
+    const data = await res.json();
+    const marker = markerMap[id];
+    marker._photoData.notes = data.notes;
+    marker.getPopup().setContent(buildPopupContent(marker._photoData));
+    cancelEditNotes(id);
+  };
+
+  window.startEditTag = function(id) {
+    document.getElementById(`ptb-${id}`).style.display = 'none';
+    document.getElementById(`pte-${id}`).style.display = 'block';
+  };
+  window.cancelEditTag = function(id) {
+    document.getElementById(`ptb-${id}`).style.display = '';
+    document.getElementById(`pte-${id}`).style.display = 'none';
+  };
+  window.saveTag = async function(id) {
+    const newTag = document.getElementById(`pts-${id}`).value;
+    const form = new FormData();
+    form.append('tag', newTag);
+    const res = await fetch(`/api/photos/${id}`, { method: 'PATCH', body: form });
+    if (!res.ok) { alert('保存失败'); return; }
+    const data = await res.json();
+    const marker = markerMap[id];
+    marker._photoData.tag = data.tag;
+    marker.setIcon(createTagIcon(data.tag));
+    marker.getPopup().setContent(buildPopupContent(marker._photoData));
+  };
 
   window.deletePhoto = async function(id) {
     if (!confirm('确认删除这张照片？')) return;

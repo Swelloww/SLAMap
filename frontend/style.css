@@ -75,7 +75,8 @@ html, body { height: 100%; }
 
 #upload-form input[type="file"],
 #upload-form input[type="text"],
-#upload-form input[type="number"] {
+#upload-form input[type="number"],
+#upload-form select {
   padding: 8px;
   border: 1px solid #ddd;
   border-radius: 4px;
@@ -114,21 +115,136 @@ details > label { margin-top: 8px; }
 #gps-status.success { color: #1e8e3e; }
 #gps-status.warn    { color: #e65c00; }
 
-/* 地图 popup */
-.photo-popup { font-family: sans-serif; max-width: 220px; }
-.photo-popup img {
-  display: block; width: 100%; max-height: 180px;
-  object-fit: cover; border-radius: 4px; margin-bottom: 8px;
+/* 覆盖 Leaflet popup 默认样式，让图片贴边显示 */
+.photo-popup-wrap .leaflet-popup-content-wrapper {
+  padding: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 6px 24px rgba(0,0,0,0.18);
 }
-.photo-popup .popup-title  { font-size: 14px; font-weight: 600; margin-bottom: 4px; word-break: break-all; }
-.photo-popup .popup-date   { font-size: 12px; color: #888; margin-bottom: 6px; }
-.photo-popup .popup-link   { font-size: 12px; color: #1a73e8; text-decoration: none; }
+.photo-popup-wrap .leaflet-popup-content {
+  margin: 0;
+  width: 272px !important;
+}
+
+/* Popup 卡片 */
+.photo-popup { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+
+.photo-popup .popup-img {
+  display: block; width: 100%; height: 170px; object-fit: cover;
+}
+
+.photo-popup .popup-body { padding: 12px 14px 10px; }
+
+.photo-popup .popup-title-row {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 8px; margin-bottom: 8px;
+}
+.photo-popup .popup-title {
+  font-size: 15px; font-weight: 600; color: #111;
+  word-break: break-all; line-height: 1.4; flex: 1;
+}
+
+.photo-popup .popup-edit-row {
+  display: none; flex-direction: column; gap: 6px; margin-bottom: 8px;
+}
+.photo-popup .popup-edit-input {
+  width: 100%; padding: 6px 8px; font-size: 13px;
+  border: 1.5px solid #1a73e8; border-radius: 6px; outline: none;
+  font-family: inherit;
+}
+.photo-popup .popup-edit-actions { display: flex; gap: 6px; }
+.photo-popup .popup-edit-save {
+  flex: 1; padding: 6px 0; font-size: 13px; cursor: pointer;
+  background: #1a73e8; color: #fff; border: none; border-radius: 6px;
+}
+.photo-popup .popup-edit-save:hover { background: #1558b0; }
+.photo-popup .popup-edit-cancel {
+  flex: 1; padding: 6px 0; font-size: 13px; cursor: pointer;
+  background: none; color: #666; border: 1px solid #ddd; border-radius: 6px;
+}
+.photo-popup .popup-edit-cancel:hover { background: #f5f5f5; }
+
+.photo-popup .popup-tag-badge {
+  flex-shrink: 0; padding: 2px 8px; border-radius: 10px;
+  font-size: 11px; color: #fff; cursor: pointer;
+  white-space: nowrap; line-height: 1.8;
+}
+.photo-popup .popup-tag-badge:hover { opacity: 0.85; }
+.photo-popup .popup-tag-edit {
+  display: none; margin-bottom: 8px;
+}
+.photo-popup .popup-tag-select {
+  width: 100%; padding: 6px 8px; font-size: 13px;
+  border: 1.5px solid #1a73e8; border-radius: 6px; outline: none;
+  font-family: inherit; margin-bottom: 6px;
+}
+
+.photo-popup .popup-meta {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 4px;
+}
+.photo-popup .popup-date  { font-size: 12px; color: #999; }
+.photo-popup .popup-link  { font-size: 12px; color: #1a73e8; text-decoration: none; }
 .photo-popup .popup-link:hover { text-decoration: underline; }
-.photo-popup .popup-coords { font-size: 11px; color: #aaa; margin-top: 4px; }
-.photo-popup .popup-delete {
-  display: block; width: 100%; margin-top: 8px;
-  padding: 6px; background: #fce8e6; color: #c5221f;
-  border: 1px solid #f5c6c5; border-radius: 4px;
-  font-size: 12px; cursor: pointer;
+.photo-popup .popup-coords { font-size: 11px; color: #ccc; }
+
+.photo-popup .popup-notes-view {
+  font-size: 13px; color: #555; line-height: 1.5;
+  word-break: break-all; overflow-wrap: break-word;
+  max-height: 80px; overflow-y: auto;
+  padding: 5px 7px; margin-bottom: 6px;
+  border: 1px dashed transparent; border-radius: 6px; cursor: pointer;
 }
-.photo-popup .popup-delete:hover { background: #f5c6c5; }
+.photo-popup .popup-notes-view:hover { border-color: #ddd; background: #fafafa; }
+.photo-popup .popup-notes-placeholder { color: #bbb; font-style: italic; }
+.photo-popup .popup-notes-edit { display: none; margin-bottom: 6px; }
+.photo-popup .popup-notes-input {
+  width: 100%; min-height: 64px; padding: 6px 8px; font-size: 13px;
+  border: 1.5px solid #1a73e8; border-radius: 6px; outline: none;
+  font-family: inherit; resize: vertical; margin-bottom: 6px;
+}
+
+.photo-popup .popup-divider { height: 1px; background: #f0f0f0; }
+
+.photo-popup .popup-actions { display: flex; }
+.photo-popup .popup-edit-btn {
+  flex: 1; padding: 10px 0; background: none; color: #1a73e8;
+  border: none; border-right: 1px solid #f0f0f0;
+  font-size: 13px; cursor: pointer; font-family: inherit;
+}
+.photo-popup .popup-edit-btn:hover { background: #f0f6ff; }
+.photo-popup .popup-delete {
+  flex: 1; padding: 10px 0; background: none; color: #c5221f;
+  border: none; font-size: 13px; cursor: pointer; font-family: inherit;
+}
+.photo-popup .popup-delete:hover { background: #fff5f5; }
+
+/* 标签过滤器 */
+#tag-filter {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1000;
+  display: flex;
+  gap: 6px;
+  background: rgba(255,255,255,0.92);
+  padding: 6px 10px;
+  border-radius: 20px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+}
+.tag-btn {
+  padding: 4px 14px;
+  border: 2px solid transparent;
+  border-radius: 14px;
+  font-size: 13px;
+  cursor: pointer;
+  background: #eee;
+  color: #555;
+  font-family: sans-serif;
+  transition: background 0.15s, color 0.15s;
+}
+.tag-btn[data-tag="风景"].active { background: #4caf50; color: #fff; border-color: #4caf50; }
+.tag-btn[data-tag="人物"].active { background: #1a73e8; color: #fff; border-color: #1a73e8; }
+.tag-btn[data-tag="街拍"].active { background: #ff9800; color: #fff; border-color: #ff9800; }

@@ -12,6 +12,12 @@
 <body>
   <div id="map"></div>
 
+  <div id="tag-filter">
+    <button class="tag-btn active" data-tag="风景">风景</button>
+    <button class="tag-btn active" data-tag="人物">人物</button>
+    <button class="tag-btn active" data-tag="街拍">街拍</button>
+  </div>
+
   <button id="upload-toggle" title="上传照片">＋</button>
 
   <div id="upload-panel">
@@ -31,6 +37,14 @@
       <label>
         标题（可选）
         <input type="text" id="title-input" placeholder="留空则使用文件名">
+      </label>
+      <label>
+        标签
+        <select id="tag-input">
+          <option value="风景">风景</option>
+          <option value="人物">人物</option>
+          <option value="街拍">街拍</option>
+        </select>
       </label>
       <details>
         <summary>手动坐标（照片无GPS时填写）</summary>
